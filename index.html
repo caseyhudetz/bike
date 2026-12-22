@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bike Crashes — East Lakeview</title>
+<title>Bike crashes in East Lakeview</title>
 <meta name="description" content="Every reported bike crash in East Lakeview since 2018. Track the yearly trend, then see how danger shifts by hour and by day.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -240,7 +240,7 @@ body{display:flex;flex-direction:column}
 /* ============ WORST PLACES ============ */
 .worst{padding:22px 26px;border-bottom:1px solid var(--line)}
 .worst h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.worst .h2sub{font-size:14px;color:var(--dim);margin:0 0 13px;font-weight:400}
+.h2sub{font-size:14px;color:var(--dim);margin:0 0 13px;font-weight:400}
 .wp{display:grid;grid-template-columns:24px 1fr auto;gap:13px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;cursor:pointer}
 .wp:first-of-type{border-top:0}
 .wp .rk{font-family:var(--font-data);font-size:16px;font-weight:600;color:var(--dim);line-height:1}
@@ -357,7 +357,7 @@ footer.lv-foot{padding:20px 26px calc(34px + var(--safe-b));margin-top:auto}
     <div class="mast">
       <p class="eyebrow">East Lakeview · Chicago · since 2018</p>
       <p class="headline">Every crash, block by block</p>
-      <p class="dek">Every police-reported bike crash between Diversey, Addison, Racine and the lake. Watch the yearly trend, then see how the danger shifts by hour and by day.</p>
+      <p class="dek">Every police-reported bike crash between Diversey, Addison, Racine and the lake. Watch the yearly trend, then see how the danger shifts by hour and by day. Tap a dot for what happened there.</p>
     </div>
 
     <div class="modeswitch" role="tablist">
@@ -390,12 +390,12 @@ footer.lv-foot{padding:20px 26px calc(34px + var(--safe-b));margin-top:auto}
     </div>
 
     <div class="filters">
-      <h2>Injury severity</h2>
+      <h2>Show crashes by injury</h2>
       <div class="segbar" id="sev-seg">
         <button data-sev="all" aria-pressed="true">All</button>
-        <button data-sev="2" aria-pressed="true">Serious</button>
-        <button data-sev="1" aria-pressed="true">Minor</button>
-        <button data-sev="0" aria-pressed="true">None</button>
+        <button data-sev="2" aria-pressed="false">Serious</button>
+        <button data-sev="1" aria-pressed="false">Minor</button>
+        <button data-sev="0" aria-pressed="false">None</button>
       </div>
     </div>
 
@@ -406,27 +406,28 @@ footer.lv-foot{padding:20px 26px calc(34px + var(--safe-b));margin-top:auto}
     </div>
 
     <div class="block">
-      <h2>Nearest bike facility to crash</h2>
+      <h2>Was there a bike lane?</h2>
+      <p class="h2sub">The nearest lane within 120 feet of each crash. Tap one to hide or show it.</p>
       <div class="legend" id="legend"></div>
     </div>
 
     <div class="block">
-      <h2>Injury severity</h2>
+      <h2>What the dots mean</h2>
       <div class="sev">
-        <div class="sv"><span class="dot" style="width:15px;height:15px;background:var(--data-1);box-shadow:none"></span>Incapacitating injury</div>
-        <div class="sv"><span class="dot" style="width:11px;height:11px;background:var(--data-2)"></span>Non-incapacitating injury</div>
+        <div class="sv"><span class="dot" style="width:15px;height:15px;background:var(--data-1);box-shadow:none"></span>Serious injury</div>
+        <div class="sv"><span class="dot" style="width:11px;height:11px;background:var(--data-2)"></span>Minor or possible injury</div>
         <div class="sv"><span class="dot" style="width:8px;height:8px;background:var(--data-0)"></span>No injury reported</div>
       </div>
     </div>
 
     <div class="caveat">
       <h2>Read before you cite</h2>
-      <p>No ridership denominator. This shows where and when crashes happen, not risk per rider. Busier streets and busier hours will show more crashes partly because more people are riding.</p>
+      <p>This counts crashes, not risk. Nobody counts how many people ride each street, so busy streets and busy hours show more crashes partly because more people are riding.</p>
       <p>What holds regardless: the <b>afternoon is the danger window</b>, and the worst street <b>changes between day and night</b>.</p>
     </div>
 
     <footer class="lv-foot">
-      Crashes: Chicago Traffic Crashes, first-crash-type PEDALCYCLIST, 2018 to present, clipped to East Lakeview (Diversey–Addison, Racine–lake). Lanes: CDOT Bike Routes. Streets &amp; parks: city centerline and park files. Pulled live from the <a href="https://data.cityofchicago.org" target="_blank" rel="noopener">Chicago Data Portal</a>. Only CPD-attended crashes appear, so real totals run higher.
+      Crashes: Chicago Traffic Crashes, crashes involving a cyclist, 2018 to present, clipped to East Lakeview (Diversey–Addison, Racine–lake). Lanes: CDOT Bike Routes. Streets &amp; parks: city centerline and park files. Pulled live from the <a href="https://data.cityofchicago.org" target="_blank" rel="noopener">Chicago Data Portal</a>. Only crashes the police responded to appear, so real totals run higher.
     </footer>
   </aside>
 
@@ -463,8 +464,8 @@ const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#E58A00" stroke-width="2
 const MOON='<svg viewBox="0 0 24 24" fill="#3B6E8F" stroke="#3B6E8F" stroke-width="1.5" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
 const CAL='<svg viewBox="0 0 24 24" fill="none" stroke="#E58A00" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>';
 
-const map=L.map("map",{zoomControl:true,preferCanvas:true,minZoom:13,maxZoom:18,tap:true})
-  .setView([(BOX.s+BOX.n)/2,(BOX.w+BOX.e)/2],14);
+const map=L.map("map",{zoomControl:true,preferCanvas:true,minZoom:13,maxZoom:18,tap:true,zoomSnap:.25})
+  .fitBounds([[BOX.s,BOX.w],[BOX.n,BOX.e]]);
 map.attributionControl.setPrefix(false).addAttribution("Data: City of Chicago open data");
 const parkL=L.layerGroup().addTo(map),streetL=L.layerGroup().addTo(map),laneL=L.layerGroup().addTo(map),crashL=L.layerGroup().addTo(map);
 
@@ -608,7 +609,7 @@ function updateReadout(){
       big.innerHTML=`<span class="accent">${total}</span> crash${total===1?"":"es"} in ${years[frame]}${partial?"*":""}`;
       const t=topStreet(c=>base(c)&&c.year===years[frame]);
       sub.textContent=t?`Worst street: ${t[0]} (${t[1]})`:"—";
-      copy.innerHTML=(serious?`<b>${serious}</b> of them were incapacitating.`:`No incapacitating injuries logged this year.`)+(partial?` <span style="color:var(--dim)">Year still in progress.</span>`:"");
+      copy.innerHTML=(serious?`<b>${serious}</b> of them caused a serious injury.`:`No serious injuries logged this year.`)+(partial?` <span style="color:var(--dim)">Year still in progress.</span>`:"");
     }
   }else{
     if(frame<0){
@@ -677,7 +678,7 @@ function buildLegend(){const el=document.getElementById("legend");el.innerHTML="
 function syncSevUI(){
   document.querySelectorAll("#sev-seg button").forEach(b=>{
     if(b.dataset.sev==="all") b.setAttribute("aria-pressed",String(activeSev.size===3));
-    else b.setAttribute("aria-pressed",String(activeSev.has(+b.dataset.sev)));
+    else b.setAttribute("aria-pressed",String(activeSev.size<3&&activeSev.has(+b.dataset.sev)));
   });
 }
 function buildSev(){
@@ -687,7 +688,8 @@ function buildSev(){
         activeSev=new Set([0,1,2]);
       }else{
         const t=+b.dataset.sev;
-        if(activeSev.has(t)){ if(activeSev.size>1) activeSev.delete(t); }
+        if(activeSev.size===3) activeSev=new Set([t]);   // from All, a tap narrows to that one
+        else if(activeSev.has(t)){ if(activeSev.size>1) activeSev.delete(t); }
         else activeSev.add(t);
       }
       syncSevUI();render();
