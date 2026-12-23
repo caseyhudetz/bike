@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html data-app="bike" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* lakeview:start v2
+/* lakeview:start v3
    The shared look for every Lakeview app. Source of truth:
    github.com/caseyhudetz/lab-template/blob/main/design/lakeview.css
    Do not edit this copy. Change the source, then run design/sync.mjs. */
@@ -18,33 +18,37 @@
   color-scheme: light;
 
   /* color */
-  --paper: #FAFAF8;      /* page background */
+  --paper: #FBFAF7;      /* page background */
   --surface: #FFFFFF;    /* cards, sheets, inputs, header */
-  --wash: #EEECE6;       /* quiet fill: tags, empty states, map ground */
-  --ink: #0B0D0F;        /* text, strong borders, selected controls */
-  --dim: #5B6470;        /* secondary text */
-  --line: #C9CDD3;       /* hairlines and dividers */
-  --hot: #E4002B;        /* the one accent: primary action, live markers */
-  --ok: #0B7A38;         /* resolved, cleared, good */
-  --warn: #F0B44A;       /* pending, fills only */
-  --info: #0E6FD8;       /* you are here, focus ring */
-  --hot-wash: #FDEDEF;   /* tinted notices, one per status */
-  --ok-wash: #EAF5EE;
-  --warn-wash: #FDF4E3;
-  --warn-ink: #7A4A0E;   /* pending as text */
+  --wash: #F0EEE8;       /* quiet fill: tags, empty states, map ground */
+  --ink: #2B3238;        /* text, strong borders, selected controls */
+  --dim: #5C6469;        /* secondary text */
+  --line: #DAD9D3;       /* hairlines and dividers */
+  --hot: #4A6A98;        /* the app's own accent: primary action, live markers. Set per app below */
+  --app-wash: #E5ECF5;   /* the app's tint: header, highlights. Set per app below */
+  --edge: #858C91;       /* borders on controls */
+  --alert: #A5503C;      /* errors, late, missing. The same in every app */
+  --alert-wash: #F8EAE5;
+  --ok: #3F7350;         /* resolved, cleared, good */
+  --warn: #EBC583;       /* pending, fills only */
+  --info: #3F6FA8;       /* you are here, focus ring */
+  --hot-wash: var(--app-wash);
+  --ok-wash: #E9F1EA;
+  --warn-wash: #FAF1DF;
+  --warn-ink: #76531C;   /* pending as text */
 
   /* data: high, middle, low. Always in this order, always with a key */
-  --data-1: #E4002B;
-  --data-2: #E58A00;
-  --data-3: #3B6E8F;
-  --data-0: #A3A9B1;     /* no value, or everything else */
+  --data-1: #BC6A50;
+  --data-2: #DDAA5A;
+  --data-3: #7D9FB0;
+  --data-0: #B9BDBF;     /* no value, or everything else */
 
   /* maps drawn by the app itself */
-  --map-land: #EEECE6;
-  --map-street: #D6D3CA;
-  --map-major: #B9B5AA;
-  --map-park: #D3DEC8;
-  --map-water: #C5D8E1;
+  --map-land: #F0EEE8;
+  --map-street: #DEDBD2;
+  --map-major: #C8C4B9;
+  --map-park: #DBE5D2;
+  --map-water: #D0E0E6;
   --map-label: #6B6F73;
 
   /* type */
@@ -56,8 +60,19 @@
   --space-1: 4px; --space-2: 8px; --space-3: 12px;
   --space-4: 16px; --space-6: 24px; --space-8: 32px;
   --radius-sm: 2px; --radius-md: 12px; --radius-lg: 20px; --radius-pill: 999px;
-  --shadow-1: 0 2px 8px rgba(0, 0, 0, .25);
+  --shadow-1: 0 2px 10px rgba(43, 50, 56, .16);
 }
+
+/* one accent, one tint and one mark per app. Set <html data-app="rats">.
+   Everything else is shared. A new app adds one line here. */
+[data-app="scoot"] { --hot: #2F7A78; --app-wash: #E3EFED; --mark: 50%; }
+[data-app="rats"] { --hot: #9A5B45; --app-wash: #F5E8E1; --mark: 50% 50% 50% 0; }
+[data-app="graffiti"] { --hot: #7E5C8E; --app-wash: #F0E8F3; --mark: 0; }
+[data-app="jurisdiction"] { --hot: #4A6A98; --app-wash: #E5ECF5; --mark: 0; --mark-turn: rotate(45deg) scale(.85); }
+[data-app="bike"] { --hot: #8A6420; --app-wash: #F6ECD6; --mark: 50% 50% 0 0; }
+[data-app="stump"] { --hot: #55754A; --app-wash: #E7EFE1; --mark: 0 80% 0 80%; }
+[data-app="my-block"] { --hot: #A0566A; --app-wash: #F6E6EA; --mark: 25%; }
+[data-app="soon"] { --hot: #5F62A0; --app-wash: #E9E9F6; --mark: 50% 0 0 50%; }
 
 /* base */
 *, *::before, *::after { box-sizing: border-box; }
@@ -69,18 +84,21 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
 
-/* header: the same bar on every app. Name first, red full stop, controls right */
+/* header: the same bar on every app. Name first, then the app's mark, controls right */
 .lv-bar {
   display: flex; align-items: center; gap: var(--space-4);
   min-height: 60px; padding: var(--space-2) var(--space-4);
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
-  background: var(--surface); border-bottom: 2px solid var(--ink);
+  background: var(--app-wash); border-bottom: 1px solid var(--line);
 }
 .lv-name {
   margin: 0; white-space: nowrap; color: var(--ink); text-decoration: none;
   font: 800 32px/1 var(--font-display); letter-spacing: 0; text-transform: uppercase;
 }
-.lv-name::after { content: "."; color: var(--hot); }
+.lv-name::after {
+  content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 4px;
+  background: var(--hot); border-radius: var(--mark, 50%); transform: var(--mark-turn, none);
+}
 .lv-bar__end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 
 /* headings and text */
@@ -93,26 +111,26 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lv-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: 44px; padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  border: 1.5px solid var(--edge); border-radius: var(--radius-md);
   background: var(--surface); color: var(--ink);
   font: 600 16px/1.25 var(--font-body); text-decoration: none; cursor: pointer;
 }
 .lv-btn--primary { background: var(--hot); border-color: var(--hot); color: var(--surface); }
-.lv-btn--dark { background: var(--ink); color: var(--surface); }
+.lv-btn--dark { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .lv-btn--ghost { background: transparent; border-color: transparent; color: var(--dim); }
 .lv-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .lv-btn[disabled] { opacity: .45; cursor: not-allowed; }
 
 /* segmented control: pick one of a few views */
-.lv-seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
-.lv-seg button { min-height: 40px; padding: 0 var(--space-3); border: 0; background: transparent; font: 600 14px/1 var(--font-body); cursor: pointer; }
+.lv-seg { display: inline-flex; border: 1.5px solid var(--edge); border-radius: var(--radius-md); overflow: hidden; background: var(--surface); }
+.lv-seg button { min-height: 44px; padding: 0 var(--space-3); border: 0; background: transparent; font: 600 14px/1 var(--font-body); cursor: pointer; }
 .lv-seg button[aria-pressed="true"], .lv-seg button[aria-selected="true"] { background: var(--ink); color: var(--surface); }
 .lv-seg button:focus-visible { outline-offset: -4px; }
 
 /* field. 16px text keeps iOS from zooming on focus */
 .lv-field {
   width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3);
-  border: 2px solid var(--ink); border-radius: var(--radius-md);
+  border: 1.5px solid var(--edge); border-radius: var(--radius-md);
   background: var(--surface); color: var(--ink); font: 400 16px/1.5 var(--font-body);
 }
 .lv-field::placeholder { color: var(--dim); opacity: 1; }
@@ -134,7 +152,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .lv-tag--ok { background: var(--ok); color: var(--surface); }
 .lv-tag--warn { background: var(--warn); color: var(--ink); }
 .lv-note { padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--wash); font: 400 14px/20px var(--font-body); }
-.lv-note--hot { background: var(--hot-wash); }
+.lv-note--hot { background: var(--app-wash); }
+.lv-note--alert { background: var(--alert-wash); color: var(--alert); }
 .lv-note--ok { background: var(--ok-wash); }
 .lv-note--warn { background: var(--warn-wash); color: var(--warn-ink); }
 
@@ -172,7 +191,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* lakeview:end */
 
-:root{--day:#E58A00;--night:#3B6E8F;--safe-b:env(safe-area-inset-bottom,0px)}
+:root{--day:#DDAA5A;--night:#7D9FB0;--safe-b:env(safe-area-inset-bottom,0px)}
 html,body{height:100%}
 .mono{font-family:var(--font-data)}
 
@@ -226,14 +245,14 @@ body{display:flex;flex-direction:column}
 #scrub::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--surface);box-shadow:var(--shadow-1);cursor:pointer}
 
 /* pattern sub-toggle (hour vs weekday) */
-.subtoggle{display:flex;background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px;margin-bottom:18px}
+.subtoggle{display:flex;background:var(--surface);border:1.5px solid var(--edge);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px;margin-bottom:18px}
 .subtoggle button{flex:1;padding:11px 4px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .13s,color .13s}
 .subtoggle button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 
 /* ============ AREA FILTER ============ */
 .filters{padding:20px 26px;border-bottom:1px solid var(--line)}
 .filters h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.segbar{display:flex;background:var(--surface);border:2px solid var(--ink);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px}
+.segbar{display:flex;background:var(--surface);border:1.5px solid var(--edge);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px}
 .segbar button{flex:1;padding:11px 4px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .13s,color .13s;white-space:nowrap}
 .segbar button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
 
@@ -250,7 +269,7 @@ body{display:flex;flex-direction:column}
 .wp .mt{font-size:12px;color:var(--dim);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .tag{font-family:var(--font-data);font-size:12px;font-weight:700;padding:2px 5px;border-radius:var(--radius-sm);background:var(--wash)}
 .tag.none{color:var(--warn-ink);background:var(--warn-wash)}
-.tag.ser{color:#B80023;background:var(--hot-wash)}
+.tag.ser{color:var(--alert);background:var(--alert-wash)}
 .wp .ct{font-family:var(--font-display);font-size:28px;font-weight:800;line-height:1;text-align:right}
 .wp .ct em{display:block;font-family:var(--font-data);font-style:normal;font-size:12px;font-weight:700;color:var(--dim);margin-top:3px}
 .worst-empty{font-size:14px;color:var(--dim);padding:14px 0;line-height:1.5}
@@ -265,7 +284,7 @@ body{display:flex;flex-direction:column}
 .swatch{height:15px;border-radius:2px;background:var(--wash);position:relative;overflow:hidden}
 .swatch::after{content:"";position:absolute;inset:0}
 .sw-prot::after{background:var(--ok);border-left:4px solid var(--ink)}
-.sw-buff::after{background:linear-gradient(90deg,#4F9E6B 0 4px,transparent 4px 8px) 0/8px 100% repeat-x,var(--wash);border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.sw-buff::after{background:linear-gradient(90deg,#4F9E6B 0 4px,transparent 4px 8px) 0/8px 100% repeat-x,var(--wash);border-top:1.5px solid var(--edge);border-bottom:1.5px solid var(--edge)}
 .sw-lane::after{background:linear-gradient(90deg,#4F9E6B 0 12px,transparent 12px 19px) center/19px 3px repeat-x}
 .sw-green::after{background:linear-gradient(90deg,#86BD98 0 4px,transparent 4px 10px) center/10px 2.5px repeat-x}
 .sw-shar::after{background:radial-gradient(circle,#7F8892 0 1.6px,transparent 1.8px) center/9px 9px repeat}
@@ -460,9 +479,9 @@ const FAC={
   "No bike facility":{sw:"sw-none",color:null,weight:0,dash:null,order:6}
 };
 const STStyle={"1":{color:"#B9B5AA",weight:3},"2":{color:"#C4C1B7",weight:2.2},"3":{color:"#CFCCC3",weight:1.5},"4":{color:"#D9D6CE",weight:1},"9":{color:"#D9D6CE",weight:1},"E":{color:"#D9D6CE",weight:1}};
-const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#E58A00" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#E58A00" stroke="none"/><path d="M12 1.5v3M12 19.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1.5 12h3M19.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>';
-const MOON='<svg viewBox="0 0 24 24" fill="#3B6E8F" stroke="#3B6E8F" stroke-width="1.5" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
-const CAL='<svg viewBox="0 0 24 24" fill="none" stroke="#E58A00" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>';
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#DDAA5A" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#DDAA5A" stroke="none"/><path d="M12 1.5v3M12 19.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1.5 12h3M19.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="#7D9FB0" stroke="#7D9FB0" stroke-width="1.5" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
+const CAL='<svg viewBox="0 0 24 24" fill="none" stroke="#DDAA5A" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>';
 
 const map=L.map("map",{zoomControl:true,preferCanvas:true,minZoom:13,maxZoom:18,tap:true,zoomSnap:.25})
   .fitBounds([[BOX.s,BOX.w],[BOX.n,BOX.e]]);
@@ -521,7 +540,7 @@ const visible=c=>base(c)&&framePass(c);
 function drawLanes(){laneL.clearLayers();[...segments].sort((a,b)=>FAC[b.type].order-FAC[a.type].order).forEach(s=>{if(!activeFac.has(s.type))return;const f=FAC[s.type];s.lines.forEach(line=>{if(s.type==="Protected Bike Lane")L.polyline(line,{color:"#FFFFFF",weight:f.weight+4,opacity:.8}).addTo(laneL);L.polyline(line,{color:f.color,weight:f.weight,opacity:1,dashArray:f.dash,lineCap:"butt"}).bindPopup(`<div class="pop-h">${s.street}</div><div style="color:var(--dim);font-size:12px">${s.type}</div>`).addTo(laneL);});});}
 
 /* ---- markers ---- */
-const R=[3.4,5,7.6],COL=["#A3A9B1","#E58A00","#E4002B"];
+const R=[3.4,5,7.6],COL=["#B9BDBF","#DDAA5A","#BC6A50"];
 function styleFor(c,state){const b={radius:R[c.tier],color:COL[c.tier],fillColor:COL[c.tier],weight:c.tier===2?1.6:0,opacity:.95,fillOpacity:c.tier===2?.9:.66};if(state==="hidden")return{radius:0,opacity:0,fillOpacity:0,weight:0};if(state==="now")return{...b,radius:R[c.tier]+3.5,color:"#0B0D0F",weight:2.4,fillOpacity:.95};return b;}
 function buildMarkers(){crashL.clearLayers();markers=[];[...crashes].sort((a,b)=>a.tier-b.tier).forEach(c=>{const m=L.circleMarker([c.lat,c.lon],styleFor(c,"hidden")).bindPopup(`<div class="pop-h">${c.street}</div><div style="color:var(--dim);font-size:11.5px">${c.date} · ${c.hr>=0?fmtHour(c.hr):"time n/a"}${c.dw>=0?" · "+DAYS[c.dw]:""}</div><div class="pop-r"><span>Injury</span><span>${c.sev.toLowerCase()||"none reported"}</span></div><div class="pop-r"><span>Bike lane</span><span>${c.fac==="No bike facility"?"none within 120 ft":c.fac}</span></div><div class="pop-r"><span>Cause</span><span>${c.cause}</span></div>`);m._c=c;m._st=null;markers.push(m);m.addTo(crashL);});}
 
@@ -564,7 +583,7 @@ function paintSpark(){
     let col;
     if(i===frame)col="var(--hot)";
     else if(frame>=0)col="var(--line)";
-    else if(mode==="pattern"&&patternView==="hour")col=isNight(i)?"#3B6E8F":"#E58A00";
+    else if(mode==="pattern"&&patternView==="hour")col=isNight(i)?"#7D9FB0":"#DDAA5A";
     else col="var(--data-0)";
     el.style.background=col;
     el.style.transform=i===frame?"scaleY(1.05)":"scaleY(1)";
