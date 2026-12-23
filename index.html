@@ -526,7 +526,7 @@ let patternView="hour";      // "hour" | "dow"
 let frame=-1;                // -1 = all; else index within current axis
 let years=[],timer=null,playing=false;
 let place=null,placeL=null,find=null;   // the spot picked, or null for the whole neighborhood
-const NEAR_PLACE=500;
+const NEAR_PLACE=500,NEAR_ROW=250;   // feet
 
 /* ---- geometry ---- */
 const FT_LAT=364000,FT_LON=271000;
@@ -636,10 +636,12 @@ function figure(){
   const el=$("figure");el.textContent="";
   const add=(p,tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;p.appendChild(n);return n;};
   let list,label;const facts=[];
+  const when=()=>frame<0?`since ${years[0]}`:mode==="history"?`in ${years[frame]}${years[frame]===String(new Date().getFullYear())?" so far":""}`:patternView==="hour"?`from ${frameLabel(frame)}`:`on ${frameLabel(frame)}s`;
+  const kind=n=>{const w=crashWord(n);return activeSev.size===3?w:activeSev.has(2)?`${w} with a serious injury`:activeSev.has(1)?`${w} with a minor injury`:`${w} with no injury`;};
   if(place){
-    list=crashes.filter(c=>feet(c,place)<=NEAR_PLACE);
-    label=`${crashWord(list.length)} within 500 feet since ${years[0]}`;
-    if(!list.length)facts.push("The police recorded no bike crashes near here.");
+    list=crashes.filter(c=>visible(c)&&feet(c,place)<=place.ft);
+    label=`${kind(list.length)} within ${place.ft} feet ${when()}`;
+    if(!list.length)facts.push(activeSev.size===3?"The police recorded no bike crashes near here.":"None of this kind near here.");
     else{
       const none=list.filter(c=>c.fac==="No bike facility").length;
       facts.push(none?`${none===list.length?"None of them had":none+" of them had no"} ${none===list.length?"a bike lane nearby.":"bike lane nearby."}`:"All of them were near a bike lane.");
@@ -647,7 +649,7 @@ function figure(){
   }else{
     list=crashes.filter(c=>base(c)&&framePass(c));
     if(frame<0){
-      label=`${crashWord(list.length)} since ${years[0]}`;
+      label=`${kind(list.length)} ${when()}`;
       if(mode==="history"){
         const cur=String(new Date().getFullYear()),full=years.filter(y=>y!==cur),y0=full[0],y1=full.at(-1);
         facts.push(`${list.filter(c=>c.year===y0).length} in ${y0} and ${list.filter(c=>c.year===y1).length} in ${y1}, the last full year.`);
@@ -658,13 +660,12 @@ function figure(){
         if(d&&n&&d[0]!==n[0])facts.push(`${d[0]} has the most in the middle of the day, ${n[0]} after dark.`);
       }
     }else{
-      const now=years[frame]===String(new Date().getFullYear());
-      label=crashWord(list.length)+(mode==="history"?` in ${years[frame]}${now?" so far":""}`:patternView==="hour"?` from ${frameLabel(frame)}`:` on ${frameLabel(frame)}s`);
+      label=`${kind(list.length)} ${when()}`;
       const t=topStreet(c=>base(c)&&framePass(c));
       if(t&&t[1]>1)facts.push(`${t[0]} had the most, with ${t[1]}.`);
     }
   }
-  if(place||activeSev.size===3)facts.unshift(hurt(list.filter(c=>c.tier===2).length,list.length));
+  if(activeSev.size===3)facts.unshift(hurt(list.filter(c=>c.tier===2).length,list.length));
   if(place)add(el,"h2","lv-h",place.label);
   const big=add(el,"div","lv-big");
   add(big,"span","lv-figure__n",list.length.toLocaleString());
@@ -681,11 +682,12 @@ function figure(){
 const covers=(lat,lon)=>lat>=BOX.s&&lat<=BOX.n&&lon>=BOX.w&&lon<=BOX.e;
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const toMap=()=>$("stage").scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});
-function pickPlace(label,lat,lon){
-  pause();if(frame>=0)setFrame(-1);
-  place={label,lat,lon};
+/* An address looks at all years within 500 feet. A row from the list keeps the list's own time and distance, so the two numbers match. */
+function pickPlace(label,lat,lon,ft=NEAR_PLACE){
+  pause();if(ft===NEAR_PLACE&&frame>=0)setFrame(-1);
+  place={label,lat,lon,ft};
   if(placeL)placeL.remove();
-  placeL=L.circle([lat,lon],{radius:NEAR_PLACE*.3048,color:"#15181B",weight:2,fill:false,interactive:false}).addTo(map);
+  placeL=L.circle([lat,lon],{radius:ft*.3048,color:"#15181B",weight:2,fill:false,interactive:false}).addTo(map);
   map.fitBounds(L.latLng(lat,lon).toBounds(420),{animate:false});
   figure();syncMap();toMap();
 }
@@ -709,17 +711,21 @@ function buildWorst(){
   el.textContent="";
   sub.textContent=frame<0?"":(mode==="history"?"In "+years[frame]:patternView==="hour"?"From "+frameLabel(frame):"On "+frameLabel(frame)+"s");
   if(pool.length<3){sub.textContent="Too few crashes here to rank places.";return;}
-  const bins={};
-  pool.forEach(c=>{const k=`${c.lat.toFixed(3)}|${c.lon.toFixed(3)}`;(bins[k]??={lat:0,lon:0,n:0,ser:0,fac:{}});const b=bins[k];b.lat+=c.lat;b.lon+=c.lon;b.n++;if(c.tier===2)b.ser++;b.fac[c.fac]=(b.fac[c.fac]||0)+1;});
-  Object.values(bins).sort((a,b)=>b.n-a.n||b.ser-a.ser).slice(0,5).forEach(b=>{
-    const lat=b.lat/b.n,lon=b.lon/b.n,names=crossStreets(lat,lon,240);
+  /* the busiest spots, kept far enough apart that no crash counts twice */
+  const spots=pool.map(p=>{const near=pool.filter(c=>feet(c,p)<=NEAR_ROW);return{lat:p.lat,lon:p.lon,n:near.length,ser:near.filter(c=>c.tier===2).length,near};})
+    .sort((a,b)=>b.n-a.n||b.ser-a.ser);
+  const top=[];
+  for(const p of spots){if(top.length===5)break;if(top.every(t=>feet(t,p)>NEAR_ROW*2))top.push(p);}
+  top.forEach(b=>{
+    const lat=b.lat,lon=b.lon,names=crossStreets(lat,lon,240),fc={};
+    b.near.forEach(c=>fc[c.fac]=(fc[c.fac]||0)+1);
     const label=names.length>=2?`${names[0]} & ${names[1]}`:(names[0]||"Unnamed block");
-    const fac=Object.entries(b.fac).sort((x,y)=>y[1]-x[1])[0][0];
+    const fac=Object.entries(fc).sort((x,y)=>y[1]-x[1])[0][0];
     const li=document.createElement("li"),btn=document.createElement("button"),s=document.createElement("span"),small=document.createElement("small"),n=document.createElement("b");
     btn.type="button";s.textContent=label;
     small.textContent=(fac==="No bike facility"?"No bike lane":fac[0]+fac.slice(1).toLowerCase())+(b.ser?`, ${b.ser} seriously hurt`:"");
     s.appendChild(small);n.textContent=b.n;btn.append(s,n);
-    btn.onclick=()=>pickPlace(label,lat,lon);
+    btn.onclick=()=>pickPlace(label,lat,lon,NEAR_ROW);
     li.appendChild(btn);el.appendChild(li);
   });
 }
