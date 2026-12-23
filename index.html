@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* lakeview:start v4
+/* lakeview:start v6
    The shared look for every Lakeview app. Source of truth:
    github.com/caseyhudetz/lab-template/blob/main/design/lakeview.css
    Do not edit this copy. Change the source, then run design/sync.mjs. */
@@ -179,6 +179,83 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .leaflet-container .leaflet-tooltip { border: 0; border-radius: var(--radius-sm); background: var(--ink); color: var(--surface); box-shadow: none; font: 500 12px/16px var(--font-body); }
 .leaflet-container .leaflet-tooltip::before { display: none; }
 
+/* page layout: the same order on every app.
+   lv-bar, then lv-page holding lv-ask (question + lv-find), lv-stage (map + lv-key),
+   lv-figure, lv-rows and lv-act, then lv-more and lv-foot with lv-apps.
+   One column on a phone. From 900px the map sits beside everything else. */
+.lv-page { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lv-ask, .lv-figure, .lv-top, .lv-act { padding: var(--space-4); }
+.lv-ask { display: grid; gap: var(--space-3); }
+.lv-find { position: relative; display: flex; gap: var(--space-2); }
+.lv-find .lv-field { flex: 1; min-width: 0; }
+.lv-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--edge);
+  border-radius: var(--radius-md); background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.lv-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lv-sugg {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 1300; margin-top: 4px; max-height: 320px; overflow: auto;
+  background: var(--surface); border: 1.5px solid var(--edge); border-radius: var(--radius-md); box-shadow: var(--shadow-1);
+}
+.lv-sugg[hidden] { display: none; }
+.lv-sugg button { display: block; width: 100%; min-height: 44px; padding: 0 var(--space-3); border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.lv-sugg button:hover, .lv-sugg button:focus-visible { background: var(--wash); }
+.lv-say { margin: 0; font: 400 14px/20px var(--font-body); color: var(--alert); }
+.lv-say:empty { display: none; }
+.lv-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding: var(--space-3) var(--space-4); font: 400 14px/20px var(--font-body); }
+.lv-key span { display: inline-flex; align-items: center; gap: 6px; }
+.lv-key i { width: 10px; height: 10px; border-radius: 50%; }
+/* the map's frame, its floating buttons and the timeline under it */
+.lv-map { position: relative; height: 330px; overflow: hidden; background: var(--map-land); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.lv-mapctl { position: absolute; right: 12px; bottom: 12px; z-index: 900; display: flex; flex-direction: column; gap: var(--space-2); }
+.lv-mapctl .lv-mapbtn--all { position: absolute; right: 52px; bottom: 0; width: auto; padding: 0 var(--space-3); font-size: 14px; white-space: nowrap; }
+.lv-mapbtn[hidden], .lv-btn[hidden] { display: none; }
+.lv-time { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center; padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--line); }
+.lv-time > .wide { grid-column: 1 / -1; }
+.lv-time__now { font-weight: 600; line-height: 20px; }
+.lv-time__n { font-size: 14px; line-height: 20px; color: var(--dim); }
+.lv-play { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--hot); color: var(--surface); cursor: pointer; }
+.lv-play svg { width: 16px; height: 16px; fill: currentColor; }
+.lv-big { display: flex; align-items: baseline; gap: var(--space-3); }
+.lv-facts { margin: var(--space-2) 0 0; color: var(--dim); }
+.lv-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); }
+.lv-pair .lv-btn { padding: 0 var(--space-2); white-space: nowrap; }
+.lv-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1400; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--ink); color: var(--surface); box-shadow: var(--shadow-1); }
+.lv-toast[hidden] { display: none; }
+.lv-more details > div { padding: 0 0 var(--space-6); }
+.lv-more p { max-width: 62ch; margin: 0 0 var(--space-3); }
+.lv-foot > div { max-width: 1148px; margin: 0 auto; }
+.lv-foot p { margin: 0 0 var(--space-2); }
+.lv-figure { border-top: 1px solid var(--line); }
+.lv-figure__n { font: 800 56px/1 var(--font-display); color: var(--hot); }
+.lv-figure__l { font: 400 16px/1.35 var(--font-body); color: var(--dim); }
+.lv-h { margin: 0 0 var(--space-2); font: 800 24px/1.1 var(--font-display); }
+.lv-rows { margin: 0; padding: 0; list-style: none; }
+.lv-rows button {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  width: 100%; min-height: 48px; padding: var(--space-2) 0; border: 0; border-top: 1px solid var(--line);
+  background: none; font: 400 16px/1.35 var(--font-body); text-align: left; cursor: pointer;
+}
+.lv-rows small { display: block; font: 400 14px/20px var(--font-body); color: var(--dim); }
+.lv-rows b { font: 800 24px/1 var(--font-display); color: var(--hot); }
+.lv-act .lv-btn { width: 100%; }
+.lv-more { max-width: 1180px; margin: 0 auto; padding: var(--space-6) var(--space-4); }
+.lv-more details { border-top: 1px solid var(--line); }
+.lv-more details:last-of-type { border-bottom: 1px solid var(--line); }
+.lv-more summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 56px; font: 600 16px/1.35 var(--font-body); cursor: pointer; list-style: none; }
+.lv-more summary::-webkit-details-marker { display: none; }
+.lv-more summary::after { content: "+"; font: 400 24px/1 var(--font-body); color: var(--dim); }
+.lv-more details[open] summary::after { content: "\2212"; }
+.lv-apps { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0; padding: 0; list-style: none; }
+.lv-apps a { display: inline-flex; align-items: center; min-height: 44px; font: 600 16px/1 var(--font-body); }
+@media (min-width: 900px) {
+  .lv-page { grid-template-columns: 400px minmax(0, 1fr); grid-auto-rows: min-content; padding: var(--space-6) var(--space-4) 0; }
+  .lv-page > * { grid-column: 1; }
+  .lv-map { height: 560px; border-top: 0; }
+  .lv-stage { grid-column: 2; grid-row: 1 / span 6; border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; align-self: start; }
+}
+
 /* footer: where the data came from, then the link home */
 .lv-foot { padding: var(--space-4); border-top: 1px solid var(--line); color: var(--dim); font: 400 14px/20px var(--font-body); }
 .lv-foot a { color: var(--ink); }
@@ -188,92 +265,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 /* lakeview:end */
 
-:root{--day:#E0A100;--night:#2C6390;--safe-b:env(safe-area-inset-bottom,0px)}
-html,body{height:100%}
-.mono{font-family:var(--font-data)}
-
-/* ============ DESKTOP SHELL ============ */
-body{display:flex;flex-direction:column}
-#shell{display:grid;grid-template-columns:404px 1fr;flex:1;min-height:0;overflow:hidden}
-#rail{background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-#stage{position:relative;display:flex;flex-direction:column;min-width:0}
-#map{flex:1;width:100%;background:var(--map-land)}
-
-.mast{padding:24px 26px 20px;border-bottom:1px solid var(--line)}
-.eyebrow{font-size:14px;color:var(--dim);margin:0 0 8px}
-.headline{text-wrap:balance;font:800 40px/.98 var(--font-display);margin:0 0 12px}
-.dek{font-size:14px;line-height:1.55;color:var(--dim);margin:0;max-width:36ch}
-
-/* ============ MODE SWITCH ============ */
-.modeswitch{display:flex;padding:16px 26px 0;gap:0;border-bottom:1px solid var(--line)}
-.modeswitch button{flex:1;background:none;border:0;border-bottom:2.5px solid transparent;padding:0 0 14px;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;transition:color .15s,border-color .15s;}
-.modeswitch button[aria-selected="true"]{color:var(--ink);border-color:var(--hot)}
-
-/* ============ READOUT (the big current-frame answer) ============ */
-.readout{padding:22px 26px;border-bottom:1px solid var(--line);background:var(--surface)}
-.readout p.big{color:var(--ink);font-family:var(--font-display);font-size:34px;font-weight:800;line-height:1.02;margin:0}
-.readout .big .accent{color:var(--hot)}
-.readout .sub{font-family:var(--font-data);font-size:14px;font-weight:500;color:var(--dim);margin:7px 0 0}
-.readout p{font-size:14px;line-height:1.5;color:var(--dim);margin:11px 0 0}
-.readout b{color:var(--ink);font-weight:700}
-
-/* ============ CONTROL DECK (shared by both modes) ============ */
-.deck{padding:20px 26px;border-bottom:1px solid var(--line)}
-.deck-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.deck-head h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.deck-head .badge{display:flex;align-items:center;gap:6px;font-family:var(--font-body);font-size:14px;font-weight:700;color:var(--dim)}
-.deck-head .badge .ic{width:13px;height:13px}
-
-/* histogram / sparkbars */
-.spark{display:flex;align-items:flex-end;gap:2px;height:52px;margin-bottom:7px}
-.spark button{flex:1 1 0;border:0;padding:0;background:var(--line);border-radius:1.5px 1.5px 0 0;min-height:3px;cursor:pointer;transition:background .12s,transform .12s;transform-origin:bottom;position:relative}
-.spark button:hover{transform:scaleY(1.05)}
-.axis{display:flex;justify-content:space-between;font-family:var(--font-data);font-size:12px;color:var(--dim);margin-bottom:15px}
-.axis.sparse span{flex:0 0 auto}
-
-/* transport controls */
-.transport{display:grid;grid-template-columns:46px 1fr;gap:15px;align-items:center}
-#play{width:46px;height:46px;border-radius:50%;border:0;background:var(--hot);color:var(--surface);cursor:pointer;display:grid;place-items:center;transition:background .15s,color .15s}
-#play:hover{background:var(--ink)}
-#play svg{width:16px;height:16px;fill:currentColor}
-#scrub{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;margin:0;cursor:pointer;background:var(--line)}
-#scrub.day-tint{background:linear-gradient(90deg,var(--night) 0,#93A5A0 22%,var(--day) 45%,var(--day) 72%,#93A5A0 88%,var(--night) 100%)}
-#scrub::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--surface);box-shadow:var(--shadow-1);cursor:pointer}
-#scrub::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--hot);border:3px solid var(--surface);box-shadow:var(--shadow-1);cursor:pointer}
-
-/* pattern sub-toggle (hour vs weekday) */
-.subtoggle{display:flex;background:var(--surface);border:1.5px solid var(--edge);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px;margin-bottom:18px}
-.subtoggle button{flex:1;padding:11px 4px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .13s,color .13s}
-.subtoggle button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
-
-/* ============ AREA FILTER ============ */
-.filters{padding:20px 26px;border-bottom:1px solid var(--line)}
-.filters h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.segbar{display:flex;background:var(--surface);border:1.5px solid var(--edge);border-radius:var(--radius-md);padding:0;overflow:hidden;gap:2px}
-.segbar button{flex:1;padding:11px 4px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--dim);cursor:pointer;transition:background .13s,color .13s;white-space:nowrap}
-.segbar button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
-
-/* ============ WORST PLACES ============ */
-.worst{padding:22px 26px;border-bottom:1px solid var(--line)}
-.worst h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.h2sub{font-size:14px;color:var(--dim);margin:0 0 13px;font-weight:400}
-.wp{display:grid;grid-template-columns:24px 1fr auto;gap:13px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;cursor:pointer}
-.wp:first-of-type{border-top:0}
-.wp .rk{font-family:var(--font-data);font-size:16px;font-weight:600;color:var(--dim);line-height:1}
-.wp:hover .rk{color:var(--data-1)}
-.wp .nm{font-size:14px;font-weight:700;line-height:1.15}
-.wp:hover .nm{color:var(--hot)}
-.wp .mt{font-size:12px;color:var(--dim);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.tag{font-family:var(--font-data);font-size:12px;font-weight:700;padding:2px 5px;border-radius:var(--radius-sm);background:var(--wash)}
-.tag.none{color:var(--warn-ink);background:var(--warn-wash)}
-.tag.ser{color:var(--alert);background:var(--alert-wash)}
-.wp .ct{font-family:var(--font-display);font-size:28px;font-weight:800;line-height:1;text-align:right}
-.wp .ct em{display:block;font-family:var(--font-data);font-style:normal;font-size:12px;font-weight:700;color:var(--dim);margin-top:3px}
-.worst-empty{font-size:14px;color:var(--dim);padding:14px 0;line-height:1.5}
-
-/* ============ LEGEND ============ */
-.block{padding:21px 26px;border-bottom:1px solid var(--line)}
-.block h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
+/* This app's own styles */
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:16px;top:8px;background:var(--ink);color:var(--surface);padding:8px 12px;z-index:1500}
+.status{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;padding:var(--space-6);text-align:center;color:var(--dim)}
+.status[hidden]{display:none}
+.loading .lv-key,.loading .lv-time,.loading .lv-figure,.loading .lv-top,.loading .lv-act,.loading .lv-more,.loading .lv-mapctl{display:none}
+:root{--day:var(--data-2);--night:var(--data-3)}
+#map{position:absolute;inset:0;background:var(--map-land)}
+.lv-map{isolation:isolate}
+.lv-seg{display:flex;width:100%}
+.lv-seg button{flex:1 1 auto;padding:0 var(--space-1);white-space:nowrap}
+.lv-seg i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%}
+.spark{display:flex;align-items:flex-end;gap:2px;height:58px;margin-top:var(--space-3)}
+.spark button{flex:1 1 0;min-width:0;min-height:3px;padding:0;border:0;cursor:pointer;position:relative}
+.spark button::before{content:"";position:absolute;left:0;right:0;bottom:0;height:58px}
+.axis{display:flex;justify-content:space-between;margin-top:4px;padding-top:4px;border-top:1px solid var(--line);font:500 12px/16px var(--font-data);color:var(--dim)}
+.axis.even span{flex:1;text-align:center}
+.topnote{margin:-4px 0 var(--space-2);font-size:14px;color:var(--dim)}
+.topnote:empty{display:none}
+#worst-list{min-height:294px}
+.dark{margin:var(--space-2) 0 0;font-size:14px;line-height:20px;color:var(--dim)}
 .legend{display:flex;flex-direction:column}
 .lg{display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:13px;padding:8px 0;cursor:pointer;border:0;background:none;width:100%;text-align:left;border-bottom:1px solid var(--line)}
 .lg:last-child{border-bottom:0}
@@ -286,180 +298,204 @@ body{display:flex;flex-direction:column}
 .sw-green::after{background:linear-gradient(90deg,#86BD98 0 4px,transparent 4px 10px) center/10px 2.5px repeat-x}
 .sw-shar::after{background:radial-gradient(circle,#7F8892 0 1.6px,transparent 1.8px) center/9px 9px repeat}
 .sw-none::after{background:repeating-linear-gradient(135deg,#D9D5CB,#D9D5CB 5px,#C4BFB2 5px,#C4BFB2 10px)}
-.lg .name{font-size:14px;line-height:1.2;color:var(--dim)}
+.lg{min-height:44px}
+.lg .name{font-size:16px;line-height:1.3;color:var(--dim)}
 .lg[data-on="true"] .name{color:var(--ink)}
-.lg .ct{font-family:var(--font-data);font-size:14px;font-weight:700;color:var(--dim)}
-.sev{display:flex;flex-direction:column;gap:11px}
-.sv{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--dim)}
-.dot{border-radius:50%;flex:0 0 auto}
-
-.caveat{padding:20px 26px;border-bottom:1px solid var(--line);background:var(--warn-wash)}
-.caveat h2{font:800 24px/1.05 var(--font-display);margin:0 0 12px}
-.caveat p{font-size:14px;line-height:1.6;color:var(--dim);margin:0 0 9px}
-.caveat p:last-child{margin-bottom:0}
-.caveat b{color:var(--ink)}
-footer.lv-foot{padding:20px 26px calc(34px + var(--safe-b));margin-top:auto}
-
-/* ============ MAP OVERLAYS ============ */
-#status{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:1200;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-md);padding:11px 18px;font-family:var(--font-body);font-size:14px;color:var(--dim)}
-#status[hidden]{display:none}
-/* the map badge now lives BOTTOM-CENTER, not top-left */
-#mapbadge{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:800;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-pill);padding:9px 18px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-1)}
-#mapbadge .ic{width:18px;height:18px;flex:0 0 auto}
-#mapbadge .lab{font-family:var(--font-body);font-size:14px;font-weight:700;white-space:nowrap}
-#mapbadge .cnt{white-space:nowrap;font-size:14px;color:var(--dim);font-weight:600;border-left:1px solid var(--line);padding-left:10px}
-#mapbadge .cnt b{color:var(--hot);font-family:var(--font-data)}
-.leaflet-popup-content{margin:13px 16px;font-size:14px;line-height:1.5}
-.leaflet-popup-close-button{color:var(--dim)!important;top:9px!important;right:9px!important}
-.pop-h{font-weight:700;font-size:16px;margin-bottom:3px}
+.lg .ct{font:500 14px/1 var(--font-data);color:var(--dim)}
+.leaflet-container .leaflet-popup-content{margin:13px 16px;font-size:14px;line-height:1.5}
+.pop-h{font-weight:600;font-size:16px;margin-bottom:3px}
 .pop-r{display:flex;justify-content:space-between;gap:22px;border-top:1px solid var(--line);margin-top:7px;padding-top:7px}
-.pop-r span:first-child{color:var(--dim);font-size:12px;}
-.pop-r span:last-child{font-family:var(--font-data);font-size:14px;text-align:right;color:var(--ink)}
-.leaflet-control-attribution{background:rgba(255,255,255,.85)!important;color:var(--dim)!important;font-size:12px!important}
-.leaflet-control-attribution a{color:var(--dim)!important}
-.watermark{font-size:12px;font-weight:700;color:#4F7488;white-space:nowrap;pointer-events:none}
-
-/* ============ MOBILE ============ */
-#m-sheet-handle{display:none}
-@media (max-width:920px){
-  html,body{height:auto;overflow-x:clip}
-  #shell{display:flex;flex-direction:column;height:auto}
-
-  /* ORDER on mobile: masthead → mode tabs → readout → MAP → controls → rest.
-     The map and its scrubber sit next to each other in normal flow, and the
-     map is capped in height so controls are visible without scrolling. */
-  #rail{border-right:0;overflow:visible;display:contents}
-
-  .mast{order:0;padding:16px 18px 14px;background:var(--surface)}
-  .headline{font-size:36px;margin-bottom:9px}
-  .dek{font-size:14px}
-
-  .modeswitch{order:1;padding:14px 18px 0;background:var(--surface);position:sticky;top:0;z-index:20}
-
-  /* readout sits right above the map so the headline answer frames it */
-  .readout{order:2;padding:16px 18px}
-  .readout p.big{color:var(--ink);font-size:30px}
-
-  /* MAP: capped height, not fullscreen, so it shares the viewport with controls */
-  #stage{order:3;height:40vh;min-height:240px;position:relative}
-  #map{height:100%}
-  .leaflet-control-zoom{display:none}
-  .leaflet-control-attribution{font-size:12px!important}
-  #mapbadge{bottom:12px;padding:7px 13px}
-  #mapbadge .lab{font-size:14px}
-  #status{top:10px}
-
-  /* CONTROL DECK: immediately under the map, always reachable */
-  .deck{order:4;padding:16px 18px;background:var(--surface);border-top:1px solid var(--line)}
-  .deck-head{margin-bottom:11px}
-  .subtoggle button{padding:12px 4px;font-size:14px}
-  .spark{height:48px}
-  #play{width:50px;height:50px}
-  #scrub{height:7px}
-  #scrub::-webkit-slider-thumb{width:24px;height:24px}
-
-  /* everything else scrolls below */
-  .filters{order:5}.worst{order:6}.block{order:7}.caveat{order:8}footer{order:9}
-  .filters,.worst,.block,.caveat{padding-left:18px;padding-right:18px}
-  .segbar button{padding:12px 4px;font-size:14px}
-  footer.lv-foot{padding:18px 18px calc(40px + var(--safe-b))}
-}
+.pop-r span:first-child{color:var(--dim)}
+.pop-r span:last-child{text-align:right}
+.leaflet-container .leaflet-control-attribution{background:rgba(255,255,255,.85);color:var(--dim);font-size:12px}
+.watermark{font-size:12px;font-weight:600;color:#4F7488;white-space:nowrap;pointer-events:none}
 </style>
 </head>
-<body>
-<header class="lv-bar"><h1 class="lv-name">Bike crashes</h1></header>
-<div id="shell">
-  <aside id="rail">
-    <div class="mast">
-      <p class="eyebrow">East Lakeview · Chicago · since 2018</p>
-      <p class="headline">Every crash, block by block</p>
-      <p class="dek">Every police-reported bike crash between Diversey, Addison, Racine and the lake. Watch the yearly trend, then see how the danger shifts by hour and by day. Tap a dot for what happened there.</p>
-    </div>
+<body class="loading">
+<a class="skip" href="#q">Skip to search</a>
+<header class="lv-bar">
+  <a class="lv-name" href="/">Bike crashes</a>
+  <div class="lv-bar__end"><button class="lv-icon" id="share" type="button" aria-label="Share this page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button></div>
+</header>
 
-    <div class="modeswitch" role="tablist">
-      <button id="mode-history" role="tab" aria-selected="true">History</button>
-      <button id="mode-pattern" role="tab" aria-selected="false">Time &amp; day</button>
-    </div>
+<main class="lv-page">
+  <section class="lv-ask">
+    <h1 class="lv-title">Where do bike crashes happen?</h1>
+    <p class="lv-lede">Each dot is a crash the police recorded. Tap one to see what happened.</p>
+    <form class="lv-find" id="find" role="search">
+      <input class="lv-field" id="q" type="text" placeholder="Your address" autocomplete="off" aria-label="Your address" enterkeyhint="search">
+      <button class="lv-icon" id="here" type="button" aria-label="Use my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <div class="lv-sugg" id="sugg" hidden></div>
+    </form>
+    <p class="lv-say" id="say" role="status"></p>
+  </section>
 
-    <div class="readout">
-      <p class="big" id="ro-big">—</p>
-      <p class="sub" id="ro-sub">Loading crash records…</p>
-      <p id="ro-copy"></p>
-    </div>
-
-    <div class="deck">
-      <div class="deck-head">
-        <h2 id="deck-title">Year</h2>
-        <span class="badge" id="deck-badge"></span>
-      </div>
-      <!-- pattern-only sub-toggle -->
-      <div class="subtoggle" id="subtoggle" style="display:none">
-        <button data-view="hour" aria-pressed="true">By hour</button>
-        <button data-view="dow" aria-pressed="false">By day of week</button>
-      </div>
-      <div class="spark" id="spark"></div>
-      <div class="axis" id="axis"></div>
-      <div class="transport">
-        <button id="play" aria-label="Play"><svg id="play-icon" viewBox="0 0 16 16"><path d="M3 1.5v13l11-6.5z"/></svg></button>
-        <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Scrub">
+  <section class="lv-stage" id="stage" aria-label="Map">
+    <div class="lv-map">
+      <div id="map"></div>
+      <p class="status" id="status" aria-live="polite" style="z-index:1000">Loading crash records from the city...</p>
+      <div class="lv-mapctl">
+        <button class="lv-mapbtn lv-mapbtn--all" id="zreset" type="button" hidden>Show all</button>
+        <button class="lv-mapbtn" id="zin" type="button" aria-label="Zoom in">+</button>
+        <button class="lv-mapbtn" id="zout" type="button" aria-label="Zoom out">&minus;</button>
       </div>
     </div>
-
-    <div class="filters">
-      <h2>Show crashes by injury</h2>
-      <div class="segbar" id="sev-seg">
-        <button data-sev="all" aria-pressed="true">All</button>
-        <button data-sev="2" aria-pressed="false">Serious</button>
-        <button data-sev="1" aria-pressed="false">Minor</button>
-        <button data-sev="0" aria-pressed="false">None</button>
+    <div class="lv-key">
+      <div class="lv-seg" id="sev-seg" role="group" aria-label="Show crashes by injury">
+        <button type="button" data-sev="all" aria-pressed="true">All</button>
+        <button type="button" data-sev="2" aria-pressed="false"><i style="background:var(--data-1)"></i>Serious</button>
+        <button type="button" data-sev="1" aria-pressed="false"><i style="background:var(--data-2)"></i>Minor</button>
+        <button type="button" data-sev="0" aria-pressed="false"><i style="background:var(--data-0)"></i>No injury</button>
       </div>
     </div>
-
-    <div class="worst">
-      <h2>Worst places to ride</h2>
-      <p class="h2sub" id="worst-sub">All years</p>
-      <div id="worst-list"></div>
-    </div>
-
-    <div class="block">
-      <h2>Was there a bike lane?</h2>
-      <p class="h2sub">The nearest lane within 120 feet of each crash. Tap one to hide or show it.</p>
-      <div class="legend" id="legend"></div>
-    </div>
-
-    <div class="block">
-      <h2>What the dots mean</h2>
-      <div class="sev">
-        <div class="sv"><span class="dot" style="width:15px;height:15px;background:var(--data-1);box-shadow:none"></span>Serious injury</div>
-        <div class="sv"><span class="dot" style="width:11px;height:11px;background:var(--data-2)"></span>Minor or possible injury</div>
-        <div class="sv"><span class="dot" style="width:8px;height:8px;background:var(--data-0)"></span>No injury reported</div>
+    <div class="lv-time">
+      <button class="lv-play" id="play" type="button" aria-label="Play"><svg id="play-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5v13l10.5-6.5z"/></svg></button>
+      <div><div class="lv-time__now" id="now">All time</div><div class="lv-time__n" id="count"></div></div>
+      <button class="lv-btn" id="all" type="button" hidden>All time</button>
+      <div class="wide">
+        <div class="lv-seg" id="axis-seg" role="group" aria-label="Group crashes by">
+          <button type="button" data-axis="year" aria-pressed="true">By year</button>
+          <button type="button" data-axis="hour" aria-pressed="false">By hour</button>
+          <button type="button" data-axis="day" aria-pressed="false">By day</button>
+        </div>
+        <div class="spark" id="spark" role="group" aria-label="Tap a bar to see it on the map"></div>
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <p class="dark" id="dark" hidden>Blue bars are after dark, 7pm to 6am.</p>
       </div>
     </div>
+  </section>
 
-    <div class="caveat">
-      <h2>Read before you cite</h2>
-      <p>This counts crashes, not risk. Nobody counts how many people ride each street, so busy streets and busy hours show more crashes partly because more people are riding.</p>
-      <p>What holds regardless: the <b>afternoon is the danger window</b>, and the worst street <b>changes between day and night</b>.</p>
-    </div>
+  <section class="lv-figure" id="figure" aria-live="polite"></section>
 
-    <footer class="lv-foot">
-      Crashes: Chicago Traffic Crashes, crashes involving a cyclist, 2018 to present, clipped to East Lakeview (Diversey–Addison, Racine–lake). Lanes: CDOT Bike Routes. Streets &amp; parks: city centerline and park files. Pulled live from the <a href="https://data.cityofchicago.org" target="_blank" rel="noopener">Chicago Data Portal</a>. Only crashes the police responded to appear, so real totals run higher.
-    </footer>
-  </aside>
+  <section class="lv-top">
+    <h2 class="lv-h">Where it happens most</h2>
+    <p class="topnote" id="topnote"></p>
+    <ol class="lv-rows" id="worst-list"></ol>
+  </section>
 
-  <div id="stage">
-    <div id="map"></div>
-    <div id="status">Pulling live data from the city…</div>
-    <div id="mapbadge" hidden>
-      <span class="ic" id="badge-ic"></span>
-      <span class="lab" id="badge-lab">All years</span>
-      <span class="cnt"><b id="badge-cnt">0</b> shown</span>
-    </div>
-  </div>
-</div>
+  <section class="lv-act"><button class="lv-btn lv-btn--primary" id="bytime" type="button">See it by time of day</button></section>
+</main>
+
+<section class="lv-more">
+  <h2 class="lv-h">More from the records</h2>
+  <details><summary>Was there a bike lane?</summary><div>
+    <p>The nearest lane within 120 feet of each crash. Tap one to hide it on the map or show it again.</p>
+    <div class="legend" id="legend"></div>
+  </div></details>
+  <details><summary>How to read this map</summary><div>
+    <p><b>It counts crashes, not risk.</b> Nobody counts how many people ride each street, so busy streets and busy hours show more crashes partly because more people are riding.</p>
+    <p>Only crashes the police responded to appear, so the real totals are higher.</p>
+    <p>These are Chicago Traffic Crashes that involved a cyclist, from Diversey to Addison and Racine to the lake. Lanes come from the city's bike routes file.</p>
+  </div></details>
+</section>
+
+<footer class="lv-foot"><div>
+  <p>Live from <a href="https://data.cityofchicago.org/d/85ca-t3if">Chicago Traffic Crashes</a>, 2018 to now.</p>
+  <p style="margin:0;color:var(--ink);font-weight:600">More neighborhood apps</p>
+  <ul class="lv-apps"><li><a href="https://gone.hudetz.workers.dev/">Gone</a></li><li><a href="https://stump.hudetz.workers.dev/">Stump</a></li><li><a href="https://rats.hudetz.workers.dev/">Rats</a></li><li><a href="https://scoot.hudetz.workers.dev/">Scoot</a></li><li><a href="https://jurisdiction.hudetz.workers.dev/">Jurisdiction</a></li><li><a href="https://lakeview-labs.hudetz.workers.dev/">My block</a></li></ul>
+</div></footer>
+<div class="lv-toast" id="toast" role="status" hidden></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+/* lakeview-js:start v1
+   Address search, "use my location", share and the small message at the bottom.
+   The same on every app. Source of truth:
+   github.com/caseyhudetz/lab-template/blob/main/design/lakeview.js
+   Do not edit this copy. Change the source, then run design/sync.mjs.
+
+   lvPage({ covers(lat, lng), outside, pick(label, lat, lng) }) expects the ids
+   find, q, here, sugg, say, share and toast on the page. Addresses come from
+   Cook County's public address points, so every match has an exact spot. */
+function lvPage(o) {
+  const $ = (id) => document.getElementById(id);
+  const q = $('q'), sugg = $('sugg');
+  const say = (t) => { $('say').textContent = t || ''; };
+  let toastTimer, typeTimer, found = [];
+  const toast = (t) => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { e.hidden = true; }, 2600); };
+  const close = () => { sugg.hidden = true; sugg.textContent = ''; };
+  const WORDS = { NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W', STREET: 'ST', AVENUE: 'AVE', AV: 'AVE', PLACE: 'PL', ROAD: 'RD', COURT: 'CT', TERRACE: 'TER', DRIVE: 'DR', PARKWAY: 'PKWY', BOULEVARD: 'BLVD', LANE: 'LN' };
+  const TYPES = ['ST', 'AVE', 'PL', 'RD', 'CT', 'TER', 'DR', 'PKWY', 'BLVD', 'LN'];
+
+  function parse(text) {
+    const w = text.toUpperCase().split(',')[0].replace(/[^A-Z0-9 ]/g, ' ').trim().split(/\s+/).map((x) => WORDS[x] || x);
+    if (!/^\d{1,5}$/.test(w[0] || '')) return null;
+    const number = +w.shift();
+    const dir = /^[NSEW]$/.test(w[0] || '') ? w.shift() : '';
+    const type = w.length > 1 && TYPES.includes(w[w.length - 1]) ? w.pop() : '';
+    const street = w.join(' ');
+    return street.length < 2 ? null : { number, dir, type, street };
+  }
+  async function county(where, limit) {
+    const u = new URL('https://datacatalog.cookcountyil.gov/resource/78yw-iddh.json');
+    u.search = new URLSearchParams({ $select: 'add_number,cmpaddabrv,lat,long', $where: where, $limit: limit });
+    const r = await fetch(u);
+    if (!r.ok) throw new Error('addresses ' + r.status);
+    return r.json();
+  }
+  async function lookup(text) {
+    const p = parse(text);
+    if (!p) return [];
+    const street = `inc_muni='Chicago' AND starts_with(st_name,'${p.street}')` + (p.dir ? ` AND lst_predir='${p.dir}'` : '') + (p.type ? ` AND lst_type='${p.type}'` : '');
+    let rows = await county(`${street} AND add_number='${p.number}'`, 40);
+    if (!rows.length) {
+      const near = [];
+      for (let n = Math.max(1, p.number - 40); n <= p.number + 40; n++) near.push(`'${n}'`);
+      rows = await county(`${street} AND add_number in(${near.join(',')})`, 200);
+    }
+    const seen = new Set();
+    return rows.filter((r) => r.lat && r.long && !seen.has(r.cmpaddabrv) && seen.add(r.cmpaddabrv))
+      .map((r) => ({ label: r.cmpaddabrv.toLowerCase().replace(/(^|\s)([a-z])/g, (m) => m.toUpperCase()), lat: +r.lat, lng: +r.long, off: Math.abs(+r.add_number - p.number) }))
+      .sort((a, b) => a.off - b.off);
+  }
+  function choose(a) { q.value = a.label; close(); say(''); q.blur(); o.pick(a.label, a.lat, a.lng); }
+  async function search(go) {
+    const text = q.value.trim();
+    found = [];
+    if (text.length < 3) { close(); say(''); return; }
+    if (!/^\d/.test(text)) { close(); say('Start with the street number, like 3300 N Broadway.'); return; }
+    if (!parse(text)) { close(); say(''); return; }
+    try {
+      const all = await lookup(text);
+      if (q.value.trim() !== text) return;
+      found = all.filter((a) => o.covers(a.lat, a.lng)).slice(0, 5);
+      if (!found.length) { close(); say(all.length ? o.outside : 'No address like that in Chicago. Check the number and street.'); return; }
+      say('');
+      if (go) { choose(found[0]); return; }
+      sugg.textContent = '';
+      found.forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.label; b.onclick = () => choose(a); sugg.appendChild(b); });
+      sugg.hidden = false;
+    } catch (e) { if (q.value.trim() === text) { close(); say('Address search is not answering. Try "use my location", or zoom in on the map.'); } }
+  }
+  q.addEventListener('input', () => { clearTimeout(typeTimer); typeTimer = setTimeout(search, 250); });
+  $('find').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(typeTimer); if (found.length && !sugg.hidden) choose(found[0]); else search(true); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#find')) close(); });
+  $('here').onclick = () => {
+    close();
+    if (!navigator.geolocation) { say('This browser cannot share your location. Type your address instead.'); return; }
+    say('Finding you...');
+    navigator.geolocation.getCurrentPosition((p) => {
+      const { latitude, longitude } = p.coords;
+      if (!o.covers(latitude, longitude)) { say(o.outside); return; }
+      say(''); q.value = ''; o.pick('Where you are', latitude, longitude);
+    }, () => say('Your location is not available. Type your address instead.'), { timeout: 10000, maximumAge: 60000 });
+  };
+  $('share').onclick = async () => {
+    const d = { title: document.title, url: location.origin + location.pathname };
+    try { if (navigator.share) { await navigator.share(d); return; } await navigator.clipboard.writeText(d.url); toast('Link copied'); }
+    catch (e) { if (e.name !== 'AbortError') toast('Could not share. Copy the address from your browser.'); }
+  };
+  return { say, toast, clear() { q.value = ''; say(''); close(); } };
+}
+/* A map that starts at full size lets the page scroll past it. Two fingers always
+   belong to the map, or the browser takes over in the middle of a pinch. */
+function lvPinch(el) {
+  const hold = (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); };
+  el.addEventListener('touchstart', hold, { passive: false });
+  el.addEventListener('touchmove', hold, { passive: false });
+}
+/* lakeview-js:end */
+const $=id=>document.getElementById(id);
 /* East Lakeview: Diversey(S)–Addison(N), Racine(W)–Lake(E) */
 const BOX={s:41.9325,n:41.9465,w:-87.6585,e:-87.636};
 const API="https://data.cityofchicago.org/resource/";
@@ -475,13 +511,11 @@ const FAC={
   "Marked Shared Lane":{sw:"sw-shar",color:"#7F8892",weight:2.2,dash:"1 7",order:5},
   "No bike facility":{sw:"sw-none",color:null,weight:0,dash:null,order:6}
 };
-const STStyle={"1":{color:"#B9B5AA",weight:3},"2":{color:"#C4C1B7",weight:2.2},"3":{color:"#CFCCC3",weight:1.5},"4":{color:"#D9D6CE",weight:1},"9":{color:"#D9D6CE",weight:1},"E":{color:"#D9D6CE",weight:1}};
-const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="#E0A100" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#E0A100" stroke="none"/><path d="M12 1.5v3M12 19.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1.5 12h3M19.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>';
-const MOON='<svg viewBox="0 0 24 24" fill="#2C6390" stroke="#2C6390" stroke-width="1.5" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z"/></svg>';
-const CAL='<svg viewBox="0 0 24 24" fill="none" stroke="#E0A100" stroke-width="2" stroke-linecap="round"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/></svg>';
-
-const map=L.map("map",{zoomControl:true,preferCanvas:true,minZoom:13,maxZoom:18,tap:true,zoomSnap:.25})
+const STStyle={"1":{color:"#BBBDBD",weight:3},"2":{color:"#C9CBCA",weight:2.2},"3":{color:"#D5D6D5",weight:1.5},"4":{color:"#DEDFDE",weight:1},"9":{color:"#DEDFDE",weight:1},"E":{color:"#DEDFDE",weight:1}};
+const map=L.map("map",{zoomControl:false,preferCanvas:true,minZoom:13,maxZoom:18,tap:true,zoomSnap:.25})
   .fitBounds([[BOX.s,BOX.w],[BOX.n,BOX.e]]);
+let home=map.getZoom();
+map.attributionControl.setPosition("bottomleft");
 map.attributionControl.setPrefix(false).addAttribution("Data: City of Chicago open data");
 const parkL=L.layerGroup().addTo(map),streetL=L.layerGroup().addTo(map),laneL=L.layerGroup().addTo(map),crashL=L.layerGroup().addTo(map);
 
@@ -491,6 +525,8 @@ let mode="history";          // "history" | "pattern"
 let patternView="hour";      // "hour" | "dow"
 let frame=-1;                // -1 = all; else index within current axis
 let years=[],timer=null,playing=false;
+let place=null,placeL=null,find=null;   // the spot picked, or null for the whole neighborhood
+const NEAR_PLACE=500;
 
 /* ---- geometry ---- */
 const FT_LAT=364000,FT_LON=271000;
@@ -513,7 +549,7 @@ async function load(){
     q("pr57-gg9e",{"$select":"street_nam,class,simplify(the_geom,0.00007) as the_geom","$where":box,"$limit":"3000"}),
     q("ejsh-fztr",{"$select":"park,simplify(the_geom,0.0003) as the_geom","$where":`intersects(the_geom,'POLYGON((${pad.w} ${pad.s},${pad.e} ${pad.s},${pad.e} ${pad.n},${pad.w} ${pad.n},${pad.w} ${pad.s}))')`,"$limit":"60"})
   ]);
-  for(const p of pkRaw){if(!p.the_geom)continue;L.polygon(p.the_geom.coordinates.map(poly=>poly.map(r=>r.map(c=>[c[1],c[0]]))),{color:"#BCCBAE",weight:1,fillColor:"#D3DEC8",fillOpacity:1,interactive:false}).addTo(parkL);}
+  for(const p of pkRaw){if(!p.the_geom)continue;L.polygon(p.the_geom.coordinates.map(poly=>poly.map(r=>r.map(c=>[c[1],c[0]]))),{color:"#C6D2BC",weight:1,fillColor:"#DCE3D6",fillOpacity:1,interactive:false}).addTo(parkL);}
   for(const s of stRaw){if(!s.the_geom)continue;const lines=s.the_geom.coordinates.map(l=>l.map(p=>[p[1],p[0]]));const st=STStyle[s.class]||STStyle["4"];lines.forEach(l=>L.polyline(l,{...st,opacity:.95,interactive:false}).addTo(streetL));if(s.street_nam)streetIndex.push({name:title(s.street_nam),lines,bb:bbox(lines.flat())});}
   for(const r of rRaw){if(!r.the_geom||!FAC[r.displayrou])continue;const lines=r.the_geom.coordinates.map(l=>l.map(p=>[p[1],p[0]]));const flat=lines.flat();const inside=flat.filter(p=>p[0]>=BOX.s&&p[0]<=BOX.n&&p[1]>=BOX.w&&p[1]<=BOX.e).length;segments.push({type:r.displayrou,street:title(r.street||""),lines,miles:(parseFloat(r.mi_ctrline)||0)*(inside/flat.length),bb:bbox(flat)});}
   crashes=cRaw.filter(c=>c.latitude&&c.longitude).map(c=>{const lat=+c.latitude,lon=+c.longitude,sev=c.most_severe_injury||"",hr=c.crash_hour!=null?+c.crash_hour:-1,dw=c.crash_day_of_week!=null?+c.crash_day_of_week-1:-1;return{lat,lon,hr,dw,year:c.crash_date.slice(0,4),date:new Date(c.crash_date).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),street:title([c.street_direction,c.street_name].filter(Boolean).join(" ")),cause:(c.prim_contributory_cause||"Not recorded").toLowerCase(),sev,tier:sev==="INCAPACITATING INJURY"?2:(sev.includes("NONINCAPACITATING")||sev.includes("REPORTED"))?1:0,fac:nearestFac(lat,lon)};});
@@ -538,14 +574,14 @@ function drawLanes(){laneL.clearLayers();[...segments].sort((a,b)=>FAC[b.type].o
 
 /* ---- markers ---- */
 const R=[3.4,5,7.6],COL=["#A6ACB1","#E0A100","#B5471B"];
-function styleFor(c,state){const b={radius:R[c.tier],color:COL[c.tier],fillColor:COL[c.tier],weight:c.tier===2?1.6:0,opacity:.95,fillOpacity:c.tier===2?.9:.66};if(state==="hidden")return{radius:0,opacity:0,fillOpacity:0,weight:0};if(state==="now")return{...b,radius:R[c.tier]+3.5,color:"#0B0D0F",weight:2.4,fillOpacity:.95};return b;}
-function buildMarkers(){crashL.clearLayers();markers=[];[...crashes].sort((a,b)=>a.tier-b.tier).forEach(c=>{const m=L.circleMarker([c.lat,c.lon],styleFor(c,"hidden")).bindPopup(`<div class="pop-h">${c.street}</div><div style="color:var(--dim);font-size:11.5px">${c.date} · ${c.hr>=0?fmtHour(c.hr):"time n/a"}${c.dw>=0?" · "+DAYS[c.dw]:""}</div><div class="pop-r"><span>Injury</span><span>${c.sev.toLowerCase()||"none reported"}</span></div><div class="pop-r"><span>Bike lane</span><span>${c.fac==="No bike facility"?"none within 120 ft":c.fac}</span></div><div class="pop-r"><span>Cause</span><span>${c.cause}</span></div>`);m._c=c;m._st=null;markers.push(m);m.addTo(crashL);});}
+function styleFor(c,state){const b={radius:R[c.tier],color:COL[c.tier],fillColor:COL[c.tier],weight:c.tier===2?1.6:0,opacity:.95,fillOpacity:c.tier===2?.9:.66};if(state==="hidden")return{radius:0,opacity:0,fillOpacity:0,weight:0};if(state==="now")return{...b,radius:R[c.tier]+3.5,color:"#15181B",weight:2.4,fillOpacity:.95};return b;}
+function buildMarkers(){crashL.clearLayers();markers=[];[...crashes].sort((a,b)=>a.tier-b.tier).forEach(c=>{const m=L.circleMarker([c.lat,c.lon],styleFor(c,"hidden")).bindPopup(`<div class="pop-h">${c.street}</div><div style="color:var(--dim);font-size:14px">${c.date} · ${c.hr>=0?fmtHour(c.hr):"time n/a"}${c.dw>=0?" · "+DAYS[c.dw]:""}</div><div class="pop-r"><span>Injury</span><span>${c.sev.toLowerCase()||"none reported"}</span></div><div class="pop-r"><span>Bike lane</span><span>${c.fac==="No bike facility"?"none within 120 ft":c.fac}</span></div><div class="pop-r"><span>Cause</span><span>${c.cause}</span></div>`);m._c=c;m._st=null;markers.push(m);m.addTo(crashL);});}
 
 /* ---- current axis definition ---- */
 function axisLen(){return mode==="history"?years.length:(patternView==="hour"?24:7);}
 function frameLabel(i){
   if(mode==="history")return years[i];
-  if(patternView==="hour")return `${fmtHour(i)}–${fmtHour((i+1)%24)}`;
+  if(patternView==="hour")return `${fmtHour(i)} to ${fmtHour((i+1)%24)}`;
   return DAYS_LONG[i];
 }
 function frameShort(i){
@@ -566,8 +602,10 @@ function render(){
   let shown=0;
   markers.forEach(m=>{const c=m._c;let st;if(!base(c))st="hidden";else if(frame<0)st="on";else st=framePass(c)?"now":"hidden";if(st!=="hidden")shown++;if(m._st!==st){m._st=st;m.setStyle(styleFor(c,st));}});
   paintSpark();
-  updateBadge(shown);
-  updateReadout();
+  $("now").textContent=frame<0?"All time":mode==="history"?years[frame]:patternView==="hour"?frameLabel(frame):frameLabel(frame)+"s";
+  $("count").textContent=shown.toLocaleString()+" "+crashWord(shown)+(activeSev.size<3?" of this kind":"");
+  $("all").hidden=frame<0;
+  figure();
   buildWorst();
 }
 
@@ -576,7 +614,7 @@ function paintSpark(){
   const counts=axisCounts();const peak=Math.max(1,...counts);
   const bars=document.querySelectorAll("#spark button");
   bars.forEach((el,i)=>{
-    el.style.height=Math.max(3,counts[i]/peak*52)+"px";
+    el.style.height=Math.max(3,counts[i]/peak*56)+"px";
     let col;
     if(i===frame)col="var(--hot)";
     else if(frame>=0)col="var(--line)";
@@ -588,107 +626,126 @@ function paintSpark(){
   });
 }
 
-/* ---- map badge (bottom center) ---- */
-function updateBadge(shown){
-  const ic=document.getElementById("badge-ic"),lab=document.getElementById("badge-lab"),cnt=document.getElementById("badge-cnt");
-  cnt.textContent=shown;
-  if(frame<0){
-    lab.textContent = mode==="history" ? `${years[0]}–${years.at(-1)}` : "All "+(patternView==="hour"?"hours":"days");
-    ic.innerHTML = mode==="history"?CAL:(patternView==="hour"?SUN:CAL);
+/* ---- the number under the map: everyone, one slice of time, or near one spot ---- */
+function topStreet(pred){const cnt={};crashes.forEach(x=>{if(pred(x))cnt[x.street]=(cnt[x.street]||0)+1;});const e=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);return e[0]||null;}
+const feet=(a,b)=>Math.hypot((a.lat-b.lat)*FT_LAT,(a.lon-b.lon)*FT_LON);
+const crashWord=n=>n===1?"crash":"crashes";
+function hurt(n,total){return n?`${n} left someone seriously hurt.`:total?"None left anyone seriously hurt.":"";}
+function busiestHours(list){let best=0,at=0;for(let h=0;h<=20;h++){const n=list.filter(c=>c.hr>=h&&c.hr<h+4).length;if(n>best){best=n;at=h;}}return{at,share:list.length?Math.round(best/list.length*100):0};}
+function figure(){
+  const el=$("figure");el.textContent="";
+  const add=(p,tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;p.appendChild(n);return n;};
+  let list,label;const facts=[];
+  if(place){
+    list=crashes.filter(c=>feet(c,place)<=NEAR_PLACE);
+    label=`${crashWord(list.length)} within 500 feet since ${years[0]}`;
+    if(!list.length)facts.push("The police recorded no bike crashes near here.");
+    else{
+      const none=list.filter(c=>c.fac==="No bike facility").length;
+      facts.push(none?`${none===list.length?"None of them had":none+" of them had no"} ${none===list.length?"a bike lane nearby.":"bike lane nearby."}`:"All of them were near a bike lane.");
+    }
   }else{
-    lab.textContent=frameLabel(frame);
-    ic.innerHTML = mode==="pattern"&&patternView==="hour" ? (isNight(frame)?MOON:SUN) : CAL;
+    list=crashes.filter(c=>base(c)&&framePass(c));
+    if(frame<0){
+      label=`${crashWord(list.length)} since ${years[0]}`;
+      if(mode==="history"){
+        const cur=String(new Date().getFullYear()),full=years.filter(y=>y!==cur),y0=full[0],y1=full.at(-1);
+        facts.push(`${list.filter(c=>c.year===y0).length} in ${y0} and ${list.filter(c=>c.year===y1).length} in ${y1}, the last full year.`);
+      }else{
+        const w=busiestHours(list);
+        facts.push(`${w.share}% happen between ${fmtHour(w.at)} and ${fmtHour(w.at+4)}.`);
+        const d=topStreet(c=>base(c)&&c.hr>=10&&c.hr<15),n=topStreet(c=>base(c)&&(c.hr>=19||(c.hr>=0&&c.hr<6)));
+        if(d&&n&&d[0]!==n[0])facts.push(`${d[0]} has the most in the middle of the day, ${n[0]} after dark.`);
+      }
+    }else{
+      const now=years[frame]===String(new Date().getFullYear());
+      label=crashWord(list.length)+(mode==="history"?` in ${years[frame]}${now?" so far":""}`:patternView==="hour"?` from ${frameLabel(frame)}`:` on ${frameLabel(frame)}s`);
+      const t=topStreet(c=>base(c)&&framePass(c));
+      if(t&&t[1]>1)facts.push(`${t[0]} had the most, with ${t[1]}.`);
+    }
+  }
+  if(place||activeSev.size===3)facts.unshift(hurt(list.filter(c=>c.tier===2).length,list.length));
+  if(place)add(el,"h2","lv-h",place.label);
+  const big=add(el,"div","lv-big");
+  add(big,"span","lv-figure__n",list.length.toLocaleString());
+  add(big,"span","lv-figure__l",label);
+  add(el,"p","lv-facts",facts.filter(Boolean).join(" "));
+  if(place){
+    const pair=add(el,"div","lv-pair"),sv=add(pair,"a","lv-btn","Street View"),all=add(pair,"button","lv-btn","Show everything");
+    sv.href=`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${place.lat},${place.lon}`;sv.target="_blank";sv.rel="noopener";
+    all.type="button";all.onclick=showAll;
   }
 }
 
-/* ---- readout (the headline answer for the current frame) ---- */
-function topStreet(pred){const cnt={};crashes.forEach(x=>{if(pred(x))cnt[x.street]=(cnt[x.street]||0)+1;});const e=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);return e[0]||null;}
-function updateReadout(){
-  const big=document.getElementById("ro-big"),sub=document.getElementById("ro-sub"),copy=document.getElementById("ro-copy");
-  const scoped=c=>base(c)&&framePass(c);
-  const total=crashes.filter(scoped).length;
-  const serious=crashes.filter(c=>scoped(c)&&c.tier===2).length;
-
-  if(mode==="history"){
-    if(frame<0){
-      const curYear=String(new Date().getFullYear());
-      const fullYears=years.filter(y=>y!==curYear);
-      const y0=fullYears[0], y1=fullYears.at(-1);
-      const first=crashes.filter(c=>base(c)&&c.year===y0).length;
-      const last=crashes.filter(c=>base(c)&&c.year===y1).length;
-      const dir=last>first?"climbed":last<first?"fallen":"held roughly flat";
-      big.innerHTML=`<span class="accent">${total}</span> crashes since ${years[0]}`;
-      sub.textContent=`${serious} left someone seriously hurt`;
-      copy.innerHTML=`Full-year counts have <b>${dir}</b>, ${first} in ${y0} to ${last} in ${y1}. ${years.includes(curYear)?`(${curYear} is still partial.) `:""}Press play to watch them build, or switch to <b>Time &amp; day</b> for the when.`;
-    }else{
-      const partial = years[frame]===String(new Date().getFullYear());
-      big.innerHTML=`<span class="accent">${total}</span> crash${total===1?"":"es"} in ${years[frame]}${partial?"*":""}`;
-      const t=topStreet(c=>base(c)&&c.year===years[frame]);
-      sub.textContent=t?`Worst street: ${t[0]} (${t[1]})`:"—";
-      copy.innerHTML=(serious?`<b>${serious}</b> of them caused a serious injury.`:`No serious injuries logged this year.`)+(partial?` <span style="color:var(--dim)">Year still in progress.</span>`:"");
-    }
-  }else{
-    if(frame<0){
-      const dayT=topStreet(c=>base(c)&&c.hr>=10&&c.hr<15);
-      const nightT=topStreet(c=>base(c)&&(c.hr>=19||c.hr<6));
-      big.innerHTML=`The danger window is <span class="accent">3–7pm</span>`;
-      sub.textContent=`${total} crashes total · ${serious} serious`;
-      if(dayT&&nightT&&dayT[0]!==nightT[0])
-        copy.innerHTML=`And the worst street flips: <b>${dayT[0]}</b> by day, <b>${nightT[0]}</b> after dark. Scrub the ${patternView==="hour"?"hours":"days"} to watch it move.`;
-      else copy.innerHTML=`Scrub through to see where crashes cluster ${patternView==="hour"?"at each hour":"each day"}.`;
-    }else{
-      const t=topStreet(c=>scoped(c));
-      big.innerHTML=`<span class="accent">${frameLabel(frame)}</span>`;
-      sub.textContent=`${total} crash${total===1?"":"es"}${mode==="pattern"&&patternView==="hour"&&isNight(frame)?" · night":""}`;
-      copy.innerHTML=t?`Worst street in this slice: <b>${t[0]}</b> (${t[1]} crash${t[1]===1?"":"es"}).`:`Too few crashes here to rank streets.`;
-    }
-  }
+/* ---- picking a spot ---- */
+const covers=(lat,lon)=>lat>=BOX.s&&lat<=BOX.n&&lon>=BOX.w&&lon<=BOX.e;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const toMap=()=>$("stage").scrollIntoView({block:"start",behavior:calm?"auto":"smooth"});
+function pickPlace(label,lat,lon){
+  pause();if(frame>=0)setFrame(-1);
+  place={label,lat,lon};
+  if(placeL)placeL.remove();
+  placeL=L.circle([lat,lon],{radius:NEAR_PLACE*.3048,color:"#15181B",weight:2,fill:false,interactive:false}).addTo(map);
+  map.fitBounds(L.latLng(lat,lon).toBounds(420),{animate:false});
+  figure();syncMap();toMap();
+}
+function showAll(){
+  place=null;if(placeL){placeL.remove();placeL=null;}
+  find.clear();map.closePopup();
+  map.fitBounds([[BOX.s,BOX.w],[BOX.n,BOX.e]],{animate:false});
+  figure();syncMap();
+}
+/* At full size a swipe scrolls the page. Once zoomed in, it moves the map. */
+function syncMap(){
+  const zoomed=map.getZoom()>home+.2;
+  $("zreset").hidden=!zoomed&&!place;
+  if(!L.Browser.mobile)return;
+  if(zoomed)map.dragging.enable();else map.dragging.disable();
 }
 
 /* ---- worst places (recompute per frame) ---- */
 function buildWorst(){
-  const pool=crashes.filter(visible);
-  const sub=document.getElementById("worst-sub");
-  sub.textContent = frame<0 ? (mode==="history"?"All years":(patternView==="hour"?"All hours":"All days")) : frameLabel(frame);
-  const el=document.getElementById("worst-list");
-  if(pool.length<3){el.innerHTML=`<div class="worst-empty">Only ${pool.length} crash${pool.length===1?"":"es"} in this slice. Widen the frame or turn severities back on to see hotspots.</div>`;return;}
+  const pool=crashes.filter(visible),el=$("worst-list"),sub=$("topnote");
+  el.textContent="";
+  sub.textContent=frame<0?"":(mode==="history"?"In "+years[frame]:patternView==="hour"?"From "+frameLabel(frame):"On "+frameLabel(frame)+"s");
+  if(pool.length<3){sub.textContent="Too few crashes here to rank places.";return;}
   const bins={};
   pool.forEach(c=>{const k=`${c.lat.toFixed(3)}|${c.lon.toFixed(3)}`;(bins[k]??={lat:0,lon:0,n:0,ser:0,fac:{}});const b=bins[k];b.lat+=c.lat;b.lon+=c.lon;b.n++;if(c.tier===2)b.ser++;b.fac[c.fac]=(b.fac[c.fac]||0)+1;});
-  const top=Object.values(bins).sort((a,b)=>b.n-a.n||b.ser-a.ser).slice(0,5);
-  el.innerHTML="";
-  top.forEach((b,i)=>{const lat=b.lat/b.n,lon=b.lon/b.n;const names=crossStreets(lat,lon,240);const label=names.length>=2?`${names[0]} & ${names[1]}`:(names[0]||"Unnamed block");const fac=Object.entries(b.fac).sort((x,y)=>y[1]-x[1])[0][0];const btn=document.createElement("button");btn.className="wp";btn.innerHTML=`<span class="rk">${i+1}</span><span><span class="nm">${label}</span><span class="mt"><span class="tag ${fac==="No bike facility"?"none":""}">${fac==="No bike facility"?"No bike lane":fac}</span>${b.ser?`<span class="tag ser">${b.ser} serious</span>`:""}</span></span><span class="ct">${b.n}<em>${b.n===1?"crash":"crashes"}</em></span>`;btn.onclick=()=>map.flyTo([lat,lon],17,{duration:.7});el.appendChild(btn);});
+  Object.values(bins).sort((a,b)=>b.n-a.n||b.ser-a.ser).slice(0,5).forEach(b=>{
+    const lat=b.lat/b.n,lon=b.lon/b.n,names=crossStreets(lat,lon,240);
+    const label=names.length>=2?`${names[0]} & ${names[1]}`:(names[0]||"Unnamed block");
+    const fac=Object.entries(b.fac).sort((x,y)=>y[1]-x[1])[0][0];
+    const li=document.createElement("li"),btn=document.createElement("button"),s=document.createElement("span"),small=document.createElement("small"),n=document.createElement("b");
+    btn.type="button";s.textContent=label;
+    small.textContent=(fac==="No bike facility"?"No bike lane":fac[0]+fac.slice(1).toLowerCase())+(b.ser?`, ${b.ser} seriously hurt`:"");
+    s.appendChild(small);n.textContent=b.n;btn.append(s,n);
+    btn.onclick=()=>pickPlace(label,lat,lon);
+    li.appendChild(btn);el.appendChild(li);
+  });
 }
 
-/* ---- axis + scrub rebuild when mode/view changes ---- */
+/* ---- the bars ---- */
 function rebuildAxis(){
-  const n=axisLen();
-  document.getElementById("spark").innerHTML=Array.from({length:n},()=>"<button></button>").join("");
-  document.querySelectorAll("#spark button").forEach((el,i)=>{el.onclick=()=>{pause();setFrame(i);};});
-  // axis labels
-  const ax=document.getElementById("axis");
-  if(mode==="history"){ax.className="axis sparse";ax.innerHTML=years.map(y=>`<span>${y.slice(2)}</span>`).join("");}
-  else if(patternView==="hour"){ax.className="axis";ax.innerHTML=`<span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span>`;}
-  else{ax.className="axis";ax.innerHTML=DAYS.map(d=>`<span>${d[0]}</span>`).join("");}
-  const sc=document.getElementById("scrub");
-  sc.max=n; sc.value=n; // n = "all"
-  sc.classList.toggle("day-tint", mode==="pattern"&&patternView==="hour");
-  // deck title + badge
-  document.getElementById("deck-title").textContent = mode==="history"?"Year":(patternView==="hour"?"Hour of day":"Day of week");
+  $("spark").innerHTML=Array.from({length:axisLen()},()=>'<button type="button"></button>').join("");
+  document.querySelectorAll("#spark button").forEach((el,i)=>{el.onclick=()=>{const same=i===frame;if(place)showAll();pause();setFrame(same?-1:i);};});
+  const ax=$("axis");
+  $("dark").hidden=mode==="history"||patternView!=="hour";
+  if(mode==="history"){ax.className="axis even";ax.innerHTML=years.map(y=>`<span>${y.slice(2)}</span>`).join("");}
+  else if(patternView==="hour"){ax.className="axis";ax.innerHTML="<span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span>";}
+  else{ax.className="axis even";ax.innerHTML=DAYS.map(d=>`<span>${d}</span>`).join("");}
 }
-function setFrame(i){frame=(i>=axisLen()||i<0)?-1:i;document.getElementById("scrub").value=frame<0?axisLen():frame;render();}
+function setFrame(i){frame=(i>=axisLen()||i<0)?-1:i;render();}
 
-/* ---- mode + view switching ---- */
-function setMode(m){
-  mode=m;frame=-1;pause();
-  document.getElementById("mode-history").setAttribute("aria-selected",String(m==="history"));
-  document.getElementById("mode-pattern").setAttribute("aria-selected",String(m==="pattern"));
-  document.getElementById("subtoggle").style.display = m==="pattern"?"flex":"none";
+/* ---- year, hour or day ---- */
+function setAxis(a){
+  pause();frame=-1;
+  mode=a==="year"?"history":"pattern";patternView=a==="day"?"dow":"hour";
+  document.querySelectorAll("#axis-seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.axis===a)));
   rebuildAxis();render();
 }
-function setView(v){patternView=v;frame=-1;pause();document.querySelectorAll("#subtoggle button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===v)));rebuildAxis();render();}
 
 /* ---- legend ---- */
-function buildLegend(){const el=document.getElementById("legend");el.innerHTML="";Object.entries(FAC).sort((a,b)=>a[1].order-b[1].order).forEach(([name,f])=>{const n=crashes.filter(c=>c.fac===name).length;const b=document.createElement("button");b.className="lg";b.dataset.on="true";b.setAttribute("aria-pressed","true");b.innerHTML=`<span class="swatch ${f.sw}"></span><span class="name">${name}</span><span class="ct">${n}</span>`;b.onclick=()=>{const on=b.dataset.on==="true";if(on&&activeFac.size===1)return;b.dataset.on=String(!on);b.setAttribute("aria-pressed",String(!on));on?activeFac.delete(name):activeFac.add(name);drawLanes();render();};el.appendChild(b);});}
+function buildLegend(){const el=document.getElementById("legend");el.innerHTML="";Object.entries(FAC).sort((a,b)=>a[1].order-b[1].order).forEach(([name,f])=>{const n=crashes.filter(c=>c.fac===name).length;const b=document.createElement("button");b.type="button";b.className="lg";b.dataset.on="true";b.setAttribute("aria-pressed","true");b.innerHTML=`<span class="swatch ${f.sw}"></span><span class="name">${name}</span><span class="ct">${n}</span>`;b.onclick=()=>{const on=b.dataset.on==="true";if(on&&activeFac.size===1)return;b.dataset.on=String(!on);b.setAttribute("aria-pressed",String(!on));on?activeFac.delete(name):activeFac.add(name);drawLanes();render();};el.appendChild(b);});}
 
 /* ---- severity filter (All master + independent toggles) ---- */
 function syncSevUI(){
@@ -714,24 +771,33 @@ function buildSev(){
 }
 
 /* ---- transport ---- */
-const IPLAY='<path d="M3 1.5v13l11-6.5z"/>',IPAUSE='<path d="M3.5 2h3.2v12H3.5zM9.3 2h3.2v12H9.3z"/>';
-function play(){playing=true;document.getElementById("play-icon").innerHTML=IPAUSE;document.getElementById("play").setAttribute("aria-label","Pause");const n=axisLen();if(frame<0||frame>=n-1)frame=-1;const speed=mode==="history"?620:400;timer=setInterval(()=>{frame=frame<0?0:frame+1;if(frame>=n){setFrame(-1);pause();return;}setFrame(frame);},speed);}
+const IPLAY='<path d="M4 1.5v13l10.5-6.5z"/>',IPAUSE='<path d="M3.5 2h3.2v12H3.5zM9.3 2h3.2v12H9.3z"/>';
+function play(){if(place)showAll();playing=true;document.getElementById("play-icon").innerHTML=IPAUSE;document.getElementById("play").setAttribute("aria-label","Pause");const n=axisLen();if(frame<0||frame>=n-1)frame=-1;const speed=mode==="history"?620:400;timer=setInterval(()=>{frame=frame<0?0:frame+1;if(frame>=n){setFrame(-1);pause();return;}setFrame(frame);},speed);}
 function pause(){playing=false;clearInterval(timer);document.getElementById("play-icon").innerHTML=IPLAY;document.getElementById("play").setAttribute("aria-label","Play");}
-function wireTransport(){document.getElementById("scrub").oninput=e=>{pause();const v=+e.target.value;setFrame(v>=axisLen()?-1:v);};document.getElementById("play").onclick=()=>playing?pause():play();}
+function wire(){
+  $("play").onclick=()=>playing?pause():play();
+  $("all").onclick=()=>{pause();setFrame(-1);};
+  $("zin").onclick=()=>map.zoomIn(1);
+  $("zout").onclick=()=>map.zoomOut(1);
+  $("zreset").onclick=showAll;
+  map.on("zoomend",syncMap);
+  lvPinch($("map"));
+  document.querySelectorAll("#axis-seg button").forEach(b=>b.onclick=()=>{if(place)showAll();setAxis(b.dataset.axis);});
+  $("bytime").onclick=()=>{if(place)showAll();setAxis("hour");toMap();play();};
+}
 
 /* ---- boot ---- */
 load().then(()=>{
   document.getElementById("status").hidden=true;
-  document.getElementById("mapbadge").hidden=false;
+  document.body.classList.remove("loading");
+  map.invalidateSize();map.fitBounds([[BOX.s,BOX.w],[BOX.n,BOX.e]],{animate:false});home=map.getZoom();
+  find=lvPage({covers,outside:"That spot is off this map. It covers Diversey to Addison, from Racine to the lake.",pick:pickPlace});
   Object.keys(FAC).forEach(k=>activeFac.add(k));
   L.marker([41.9395,-87.638],{interactive:false,icon:L.divIcon({className:"watermark",html:"Lake Michigan",iconSize:[110,12]})}).addTo(map);
-  buildLegend();buildSev();wireTransport();
-  document.getElementById("mode-history").onclick=()=>setMode("history");
-  document.getElementById("mode-pattern").onclick=()=>setMode("pattern");
-  document.querySelectorAll("#subtoggle button").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+  buildLegend();buildSev();wire();
   drawLanes();buildMarkers();
-  rebuildAxis();setFrame(-1);
-}).catch(err=>{document.getElementById("status").innerHTML="Chicago's data portal didn't respond. Reload to try again.";});
+  rebuildAxis();setFrame(-1);syncMap();
+}).catch(err=>{$("status").textContent="Chicago's data portal is not answering. Reload the page to try again.";console.error(err);});
 </script>
 </body>
 </html>
